@@ -16,26 +16,8 @@ except ImportError as e:
     pass
 
 __all__ = ['Mona','DyTMona','MoCAA','C3k2_Mona','C2f_Mona','C3k2_DyTMona','C2f_DyTMona','C3k2_MoCAA','C2f_MoCAA']
-# 论文地址：https://arxiv.org/abs/2408.08345
-'''
-来自CVPR2025顶会
-即插即用模块: Mona 多认知视觉适配器模块 （全称：Multi-cognitive Visual Adapter）
-两个二次创新模块: DyTMona, MoCAA 好好编故事，可以直接拿去冲SCI一区、二区、三区
+# Mona (CVPR 2025) https://arxiv.org/abs/2408.08345
 
-本文核心内容：
-预训练和微调可以提高视觉任务中的传输效率和性能。最近的增量调整方法为视觉分类任务提供了更多选择。
-尽管他们取得了成功，但现有的视觉增量调整艺术未能超过在对象检测和分割等具有挑战性的任务上完全微调的上限。
-为了找到完全微调的有竞争力的替代方案，我们提出了多认知视觉适配器 （Mona） 调整，这是一种新颖的基于适配器的调整方法。
-首先，我们在适配器中引入了多个视觉友好型滤波器，以增强其处理视觉信号的能力，而以前的方法主要依赖于语言友好的线性耳罩。
-其次，我们在适配器中添加缩放的归一化层，以调节虚拟滤波器的输入特征分布。
-为了充分展示 Mona 的实用性和通用性，我们对多个表征视觉任务进行了实验，包括 COCO 上的实例分割、
-ADE20K 上的语义分割、Pas cal VOC 上的目标检测、DOTA/STAR 上的定向对象检测和三个常见数据集上的年龄分类。
-令人兴奋的结果表明，Mona 在所有这些任务上都超过了完全微调，并且是唯一一种在上述各种任务上优于完全微调的增量调优方法。
-例如，与完全微调相比，Mona 在 COCO 数据集上实现了 1% 的性能提升。
-综合结果表明，与完全微调相比，Mona 调优更适合保留和利用预训练模型的能力。
-
-适用于：语义分割、目标检测、实例分割、图像分类、图像增强等等所有CV任务都用的上，通用的即插即用模块
-'''
 
 class CAA(nn.Module):
     """Context Anchor Attention"""
@@ -116,7 +98,9 @@ class Mona(nn.Module):
         out = AiFHG + project2
         out = out.reshape(B, H, W,C).permute(0,3,1,2)
         return out
-#二次创新模块：MoCAA
+
+
+# MoCAA 在适配器的降维空间中使用上下文锚点注意力。
 class MoCAA(nn.Module):  #Multi-cognitive Context Anchor Attention
     def __init__(self,in_dim,AiFHG=4):
         super().__init__()
@@ -168,7 +152,8 @@ class DynamicTanh(nn.Module):
             x = x * self.weight[:, None, None] + self.bias[:, None, None]
         return x
 
-#二次创新模块：DyTMona
+
+# DyTMona 使用 DynamicTanh 代替 LayerNorm。
 class DyTMona(nn.Module):
     def __init__(self,in_dim,AiFHG=4):
         super().__init__()

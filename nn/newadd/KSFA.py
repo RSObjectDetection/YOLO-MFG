@@ -5,7 +5,6 @@ from ultralytics.nn.modules import C3
 __all__ = ['KSFA','C3k2_KSFA','C2f_KSFA']
 
 # 论文：https://www.sciencedirect.com/science/article/abs/pii/S089360802500190X?via%3Dihub
-#来自2025 sci一区
 class KSFA(nn.Module): #KernelSelectiveFusionAttention
     def __init__(self, dim, r=16, L=32):
         super().__init__()

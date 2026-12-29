@@ -1,25 +1,11 @@
 import torch
 import torch.nn as nn
 from ultralytics.nn.modules import C3
-# 论文地址;https://arxiv.org/abs/2412.20066
+# ShuffleAttn (CVPR 2025) https://arxiv.org/abs/2412.20066
 __all__ = ['ShuffleAttn','C3k2_ShuffleAttn','C2f_ShuffleAttn','C2f_MSCSA','C3k2_MSCSA']
-'''
-来自CVPR2025顶会
-即插即用模块：ShuffleAttn（SSA） 序列打乱注意力
 
-SSA（Sequence Shuffle Attention）模块的作用是融合来自不同扫描方向的序列特征，
-以增强模型对图像中复杂结构和细节的恢复能力。其原理是在不同方向提取的序列之间建立通道级的注意力机制。
-具体地，SSA首先对每个方向的序列进行平均池化并拼接，随后通过序列打乱和分组卷积实现不同方向间的特征交互，
-再将卷积后的权重恢复至原始顺序，最后对输入序列进行加权融合。该模块不仅有效整合多方向信息，还能在保持结构一致性的同时提升图像复原质量。
-SSA作用总结:
-    1.跨序列的信息交互：充分利用从不同扫描方向获得的互补信息；
-    2.保持通道一致性：避免简单像素加和导致的语义混淆；
-    3.增强特征表达能力：通过注意力机制强化有用信息，抑制冗余噪声；
-    4.提升图像复原效果：尤其是在纹理、边缘和细节保持上更出色。
-    
-SSA模块适合：图像恢复，目标检测，图像分割，语义分割，图像增强，图像去噪，遥感语义分割，图像分类等所有CV任务通用的即插即用模块
-'''
 
+# ShuffleAttn 重排通道后计算分组门控权重，再按原通道顺序加权。
 class ShuffleAttn(nn.Module):
     def __init__(self, in_features, out_features, group=4):
         super().__init__()
@@ -61,7 +47,6 @@ class ShuffleAttn(nn.Module):
         x = self.channel_rearrange(x)  # 3. 通道重组恢复
         return m*x
 
-'''二次创新模块：MSGSA多尺度分组混合注意力'''
 import torch
 from torch import nn
 import numpy as np
@@ -262,7 +247,7 @@ class RPReLU(nn.Module):
     def forward(self, x):
         out = self.prelu((x - self.move1).transpose(-1, -2)).transpose(-1, -2) + self.move2
         return out
-'''二次创新模块：MSCSA多尺度卷积混合注意力'''
+
 
 def autopad(k, p=None, d=1):  # kernel, padding, dilation
     """Pad to 'same' shape outputs."""
@@ -289,6 +274,9 @@ class Conv(nn.Module):
     def forward_fuse(self, x):
         """Perform transposed convolution of 2D data."""
         return self.act(self.conv(x))
+
+
+# MSCSA 融合三种膨胀率的卷积特征，再用 ShuffleAttn 进行通道加权。
 class MSCSA(nn.Module):
     def __init__(self, in_chn,out_chn,config=config, dilation1=1, dilation2=3, dilation3=5, kernel_size=3, stride=1, padding='same'):
         super(MSCSA, self).__init__()
@@ -468,5 +456,5 @@ if __name__ == '__main__':
     model = MSCSA(in_chn=32,out_chn=64).cuda()
     output = model(input)
     # 打印输入和输出张量的形状
-    print(f"二次创新MSCSA_输入张量的形状: ",input.size())
-    print(f"二次创新MSCSA_输入张量的形状: ",output.size())
+    print(f"MSCSA_输入张量的形状: ",input.size())
+    print(f"MSCSA_输入张量的形状: ",output.size())

@@ -7,21 +7,7 @@ from ultralytics.nn.modules import C3
 __all__=['LocalAttention','CLAttention','C3k2_LA','C3k2_CLA','C2f_CLA','C2f_LA']
 # 论文链接：https://openaccess.thecvf.com/content/ACCV2024/papers/Wang_PlainUSR_Chasing_Faster_ConvNet_for_Efficient_Super-Resolution_ACCV_2024_paper.pdf
 # 代码：https://github.com/icandle/PlainUSR
-'''
-LIA 模块（Local Importance-based Attention）在论文中旨在实现一种高效的2阶注意力机制，
-用以改善超分辨率任务中的特征选择和信息交互。它的主要作用包括：
-1.高效的注意力计算：LIA 模块通过计算输入特征的局部重要性（Local Importance），
-并结合通道门（Channel Gate）来重新校准注意力图。这种设计实现了2阶信息交互，
-但避免了传统2阶注意力（如自注意力）的高计算复杂度。
-2.低延迟和性能平衡：LIA 模块通过在下采样的特征图上计算局部重要性，
-并利用简单的操作（例如卷积和双线性插值），在提升模型表达能力的同时，显著降低了计算延迟。
-3.增强的特征权重化：LIA 使用局部重要性和通道门的组合，
-使得模块能够自适应地增强有用的特征，同时弱化无用的特征，从而提高了特征选择的精度。
 
-LIA模块通过高效的设计实现了2阶注意力特性的同时，大幅降低了计算开销，使得其特别适合应用于低延迟、高效率的超分辨率任务中。
-
-适用于：图像超分辨率任务、目标检测、图像分割、图像分类、轻量级图像处理、图像增强（如去噪、去模糊）、图像修复等计算机视觉CV任务通用，
-'''
 
 class SoftPooling2D(torch.nn.Module):
     def __init__(self, kernel_size, stride=None, padding=0):
@@ -33,6 +19,9 @@ class SoftPooling2D(torch.nn.Module):
         x_exp_pool = self.avgpool(x_exp)
         x = self.avgpool(x_exp * x)
         return x / x_exp_pool
+
+
+# LocalAttention 在低分辨率下估计局部权重，再插值到输入分辨率。
 class LocalAttention(nn.Module):
     ''' attention based on local importance'''
 
@@ -75,25 +64,8 @@ class channel_att(nn.Module):
         y = self.conv(y).transpose(-1, -2).unsqueeze(-1)
         y = self.sigmoid(y)
         return x * y.expand_as(x)
-# 二次创新模块 CLAttention 通道局部增强注意力模块  可以冲SCI二区或是三次，B会或是C会
-'''
-二次创新模块 CLAttention 通道局部增强注意力模块  可以冲SCI二区或是三次，B会或是C会
 
-CLAttention 通道局部增强注意力模块 内容介绍：
-
-首先执行通道注意力机制。它对每个通道进行全局平均池化，
-然后通过1D卷积来捕捉通道之间的交互信息。这种方法避免了降维问题，
-确保模型能够有效地聚焦在最相关的通道特征上。
-然后利用LIA局部注意力模块的作用如下：
-1.高效的注意力计算：LIA 模块通过计算输入特征的局部重要性（Local Importance），
-并结合通道门（Channel Gate）来重新校准注意力图。这种设计实现了2阶信息交互，
-但避免了传统2阶注意力（如自注意力）的高计算复杂度。
-2.低延迟和性能平衡：LIA 模块通过在下采样的特征图上计算局部重要性，
-并利用简单的操作（例如卷积和双线性插值），在提升模型表达能力的同时，显著降低了计算延迟。
-3.增强的特征权重化：LIA 使用局部重要性和通道门的组合，
-使得模块能够自适应地增强有用的特征，同时弱化无用的特征，从而提高了特征选择的精度。
-
-'''
+# CLAttention 在计算局部权重前先对通道加权。
 class CLAttention(nn.Module):
     def __init__(self, channels, f=16):
         super().__init__()
@@ -272,5 +244,5 @@ if __name__ == "__main__":
 
     CLA = CLAttention(30)
     output = CLA(input)
-    print('二次创新_CLA_input_size:', input.size())
-    print('二次创新_CLA_output_size:', output.size())
+    print('CLA_input_size:', input.size())
+    print('CLA_output_size:', output.size())

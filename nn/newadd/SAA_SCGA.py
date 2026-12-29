@@ -2,39 +2,11 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 # 代码地址：https://github.com/YishuLiu/TransAttUnet/tree/main
-# 论文地址：https://arxiv.org/pdf/2107.05274
+# TransAttUnet (TETCI 2024) https://arxiv.org/pdf/2107.05274
 __all__= ['SAA','SCGA','C2f_SAA','C3k2_SAA','C2f_SCGA','C3k2_SCGA']
 from ultralytics.nn.modules import C3
 
-'''
-来自TETCI 2024 论文
-即插即用注意力： SAA 自我感知注意力        
-提供二次创新  SCGA 自我感知协调注意力 效果优于SAA,可以直接拿去冲SCI一区  
 
-从医学图像中精确分割器官或病变对疾病诊断和器官形态测量至关重要。
-近年来，卷积编码器-解码器结构在自动医学图像分割领域取得了显著进展。
-然而，由于卷积操作的固有偏差，现有模型主要关注由邻近像素形成的局部视觉线索，未能充分建模长程上下文依赖性。
-本文提出了一种新颖的基于Transformer的注意力引导网络，称为 TransAttUnet。
-该网络设计了多级引导注意力和多尺度跳跃连接，以共同增强语义分割架构的性能。
-受Transformer启发，本文将 自感知注意力模块 (SAA) 融入TransAttUnet中，
-该模块结合了Transformer自注意力 (TSA) 和全局空间注意力 (GSA)，能够有效地学习编码器特征之间的非局部交互。
-此外，本文还在解码器块之间引入了多尺度跳跃连接，用于将不同语义尺度的上采样特征进行聚合，
-从而增强多尺度上下文信息的表示能力，生成具有区分性的特征。得益于这些互补组件，
-TransAttUnet能够有效缓解卷积层堆叠和连续采样操作引起的细节丢失问题，最终提升医学图像分割的质量。
-在多个医学图像分割数据集上的大量实验表明，所提出的方法在不同成像模式下始终优于最新的基线模型。
-
-SAA 模块是作用在于增强医学图像分割的上下文语义建模能力和全局空间关系表征能力。
-其核心由以下两部分组成：
-1.多头自注意力 Transformer Self Attention (TSA):
-使用 Transformer 的多头自注意力机制，能够捕获全局上下文信息并建模长程依赖。
-TSA 首先通过线性变换生成查询 (Q)、键 (K) 和值 (V) 的特征表示，然后通过点积操作计算注意力权重，聚合全局特征信息。
-
-2.全局空间注意力 Global Spatial Attention (GSA):
-提取和整合全局空间信息，从而增强并优化特征表示。
-GSA 通过对特征图进行卷积和重构，生成位置相关的注意力图，进而与输入特征结合，形成强化后的特征。
-
-适用于：医学图像分割，目标检测，语义分割，图像增强，暗光增强，遥感图像任务等所有计算机视觉CV任务通用注意力模块
-'''
 class PAM_Module(nn.Module):
     """空间注意力模块"""
     def __init__(self, in_dim):
@@ -112,20 +84,9 @@ class SAA(nn.Module):
         x2 = self.gsa(x)
         out = x1 + x2
         return out
-# 二次创新注意力模块 SCGA 自我感知协调注意力 冲SCI一区
-'''
-SCGA 自我感知协调注意力 内容介绍：
 
-1.执行通道注意力机制。它对每个通道进行全局平均池化，
-然后通过1D卷积来捕捉通道之间的交互信息。这种方法避免了降维问题，
-确保模型能够有效地聚焦在最相关的通道特征上。
-2.全局空间注意力 Global Spatial Attention (GSA):
-提取和整合全局空间信息，从而增强并优化特征表示。
-GSA 通过对特征图进行卷积和重构，生成位置相关的注意力图，进而与输入特征结合，形成强化后的特征。
-3.多头自注意力 Transformer Self Attention (TSA):
-使用 Transformer 的多头自注意力机制，能够捕获全局上下文信息并建模长程依赖。
-TSA 首先通过线性变换生成查询 (Q)、键 (K) 和值 (V) 的特征表示，然后通过点积操作计算注意力权重，聚合全局特征信息。
-'''
+
+# SCGA 将通道与空间加权后的特征和缩放点积注意力的输出相加。
 class SCGA(nn.Module):
     def __init__(self, in_channels):
         super(SCGA, self).__init__()
@@ -290,6 +251,6 @@ if __name__ == '__main__':
     print("SAA_output.shape:",output.shape)
     SCGA = SCGA(in_channels=64)
     output = SCGA(input)
-    print("二次创新_SCGA_input.shape:", input.shape)
-    print("二次创新_SCGA_output.shape:",output.shape)
+    print("SCGA_input.shape:", input.shape)
+    print("SCGA_output.shape:",output.shape)
 

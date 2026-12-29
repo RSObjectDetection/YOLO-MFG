@@ -8,7 +8,7 @@ from .GEA import GEA, DilatedReparamBlock
 # Legacy name used by older YAML files, pickled models and the experimental wrappers below.
 DCAM = GEA
 
-#论文： https://arxiv.org/abs/2502.20087
+# ContMix (CVPR 2025) https://arxiv.org/abs/2502.20087
 __all__ = ['DCAM','C2f_DCAM','C3k2_DCAM','DCAFusion','ContMix','C2f_ContMix','C3k2_ContMix']
 
 from ultralytics.nn.modules import C3
@@ -19,37 +19,9 @@ except:
     pass
 # pip install torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cu121
 # pip install natten==0.17.1+torch230cu121 -f https://shi-labs.com/natten/wheels/
-'''
-来自CVPR 2025顶会卷积模块  
-
-即插即用模块： ContMix 上下文混合卷积模块   
-两个二次创新模块: DCAM 动态卷积注意力混合模块           编故事：突出局部和全局上下文特征的表征学习
-               DCAFusion 动态卷积注意力特征融合模块   编故事：1.可以突出局部和全局上下文特征的表征学习，
-                                                       2.高频特征与低频特征融合的优势（分析一下高频特征存在的缺点和优点，低频特征的缺点和优点。）
-                                                         二者强强联合的优点 
-
-动态卷积与上下文混合模块的主要目的是在保持强局部归纳偏置的同时，增强卷积神经网络(ConvNet)对长程依赖关系的建模能力。
-这种能力对于提高模型在图像分类和语义分割等任务中的表现尤其重要。
-ContMix原理：
-1.亲和度计算：首先，基于输入特征图X，通过特定变换生成Q（查询）和K（键），其中Q代表了原始输入的转换结果，
-         而K是通过自适应平均池化将X聚合到多个区域中心的结果。然后，将Q和K分成若干组，每组分别计算其间的亲和度，形成一系列亲和度矩阵。
-
-2.动态核生成：每个亲和度矩阵的每一行经过一个可学习的线性层转换后，生成空间变化的动态卷积核。这些卷积核包含了来自自上而下的语义上下文的全局信息。
-        当这些动态生成的卷积核应用于特征图时，每个token都与内置于核中的全局信息交互，从而有效捕捉长程依赖关系，同时保留对局部结构的敏感性。
-
-3.性能优化：该模块通过上述机制克服了传统卷积操作中固定大小卷积核导致的有限感受野问题，
-        同时也解决了现有动态卷积方法无法同时具备全局建模能力和强局部感知的问题。
-
-总结: ContMix模块通过引入动态卷积核并结合上下文信息，使得ConvNet能够更好地捕捉输入图像中的长程依赖关系，从而提升了模型在各种视觉任务中的性能表现。
 
 
-ContMix和2个创新模块（DCAM和DCAFusion）模块适用于：
-   特征提取、在图像分类、语义分割、遥感语义分割、图像分割、目标检测、图像增强、图像恢复、低光照增强、超分辨率图像等所有CV任务通用即插即用模块
-
-
-'''
-
-
+# ContMix 用查询特征和池化后的键生成两种尺度的局部聚合权重。
 class ContMix(nn.Module):
     def __init__(self,
                  dim=64,
@@ -324,7 +296,9 @@ class C3k2_ContMix(C2f_ContMix):
         self.m = nn.ModuleList(
             C3k_ContMix(self.c, self.c, 2, shortcut, g) if c3k else Bottleneck_ContMix(self.c, self.c, shortcut, g, k=((3, 3), (3, 3)), e=1.0) for _ in range(n)
         )
-'''二次创新模块：DCAFusion动态卷积注意力特征融合模块    '''
+
+
+# DCAFusion 结合 GEA 与像素注意力，对两路输入加权融合。
 class DCAFusion(nn.Module):
     def __init__(self, dim):
         super(DCAFusion, self).__init__()
@@ -358,5 +332,5 @@ if __name__ == "__main__":
     input1 = torch.randn(1, 64, 32, 32)
     input2 = torch.randn(1, 64, 32, 32)
     output = DCAFusion([input1, input2])  # 执行前向传播
-    print("二次创新—DCAFusion_input_size:", input.shape)
-    print("二次创新—DCAFusion_output_size:", output.shape)
+    print("DCAFusion_input_size:", input.shape)
+    print("DCAFusion_output_size:", output.shape)
