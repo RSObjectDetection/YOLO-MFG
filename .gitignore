@@ -1,0 +1,24 @@
+# Local editors and notebook backups
+.idea/
+.vscode/
+.ipynb_checkpoints/
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local credentials and generated training outputs
+.env
+.env.*
+!.env.example
+/runs/
+/weights/
+/tmp/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.cache
